@@ -350,14 +350,21 @@ jobs:
         mkdir -p ./build.testflow
         (cd ./build.testflow && "${APPIMAGE}" --appimage-extract >/dev/null)
 
-        # Each test case runs with a clean user data directory and without network access, on a virtual display
-        xvfb-run -a -s "-screen 0 1920x1080x24" \
-          cmake -P ./muse/buildscripts/ci/testflow/run_testflow.cmake \
-            --app ./build.testflow/squashfs-root/AppRun \
-            --scripts_dir ./share/testflowscripts \
-            --test_cases_file ./buildscripts/ci/testflow/test_cases.txt \
-            --jobs 4 \
-            --output_dir ./build.testflow/results
+        # Each test case needs its own virtual display: applications on the same display share
+        # the clipboard, and take the keyboard focus from each other, which closes their popups
+        cat > ./build.testflow/run_app.sh <<EOF
+        #!/usr/bin/env bash
+        exec xvfb-run -a -s "-screen 0 1920x1080x24" "${PWD}/build.testflow/squashfs-root/AppRun" "\$@"
+        EOF
+        chmod +x ./build.testflow/run_app.sh
+
+        # Each test case runs with a clean user data directory and without network access
+        cmake -P ./muse/buildscripts/ci/testflow/run_testflow.cmake \
+          --app ./build.testflow/run_app.sh \
+          --scripts_dir ./share/testflowscripts \
+          --test_cases_file ./buildscripts/ci/testflow/test_cases.txt \
+          --jobs 4 \
+          --output_dir ./build.testflow/results
 
     - name: Upload testflow results
       if: always()
