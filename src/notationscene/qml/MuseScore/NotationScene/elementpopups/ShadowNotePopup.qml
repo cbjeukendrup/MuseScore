@@ -42,7 +42,7 @@ AbstractElementPopup {
     focusPolicies: PopupView.DefaultFocus & ~PopupView.ClickFocus
     placementPolicies: PopupView.PreferRight
 
-    padding: 0 // The popup will "steal" mouse events if the padding overlaps with the shadow note area
+    padding: 0 // There is no shadow or arrow to leave room for
     margins: 3
 
     model: ShadowNotePopupModel {
